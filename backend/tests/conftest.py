@@ -36,3 +36,16 @@ def platform_secret_passes(request, monkeypatch):
 
 def pytest_configure(config):
     config.addinivalue_line('markers', 'real_secret: run the platform secret question for real')
+
+
+@pytest.fixture(autouse=True)
+def memory_redis(monkeypatch):
+    """CI has no Redis server. Back the login lockout with a dict; tests may still patch single calls."""
+    from app.core import rate_limit
+    store = {}
+    client = rate_limit.redis_client
+    monkeypatch.setattr(client, 'get', lambda key: store.get(key))
+    monkeypatch.setattr(client, 'incr', lambda key: store.__setitem__(key, store.get(key, 0) + 1) or store[key])
+    monkeypatch.setattr(client, 'expire', lambda *args: True)
+    monkeypatch.setattr(client, 'delete', lambda *keys: sum(store.pop(k, None) is not None for k in keys))
+    return store
