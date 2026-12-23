@@ -32,7 +32,7 @@ from app.core.csrf import CSRF_COOKIE_NAME, generate_csrf_token, verify_csrf
 from app.core.deps import AuthContext, get_current_context
 from app.core.password_policy import PasswordPolicyError, validate_password_policy
 from app.core.client_ip import client_ip
-from app.core.rate_limit import check_failures, clear_failures, limit_identity, rate_limit, record_failure
+from app.core.rate_limit import check_failures, clear_failures, record_failure
 from app.models.audit import AuditEvent
 from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
 from app.models.pilot import AuthSession
@@ -238,7 +238,6 @@ def _authenticate(
 @router.post(
     "/login",
     response_model=LoginResponse,
-    dependencies=[Depends(rate_limit(max_requests=60, window_seconds=60, key_prefix="login"))],
 )
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> LoginResponse:
     """Admin login door — platform admin, institution admin only.
@@ -249,7 +248,6 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
 @router.post(
     "/teacher/login",
     response_model=LoginResponse,
-    dependencies=[Depends(rate_limit(max_requests=60, window_seconds=60, key_prefix="login"))],
 )
 def teacher_login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> LoginResponse:
     """Teacher login door. Admins and students are rejected here."""
@@ -259,14 +257,13 @@ def teacher_login(payload: LoginRequest, request: Request, response: Response, d
 @router.post(
     "/student/login",
     response_model=LoginResponse,
-    dependencies=[Depends(rate_limit(max_requests=60, window_seconds=60, key_prefix="login"))],
 )
 def student_login(payload: StudentLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> LoginResponse:
     """Student login door. Admins and teachers are rejected here."""
     return _authenticate(payload, request, response, db, allowed_roles=STUDENT_ROLES)
 
 
-@router.post('/refresh', dependencies=[Depends(rate_limit(max_requests=60, window_seconds=60, key_prefix='refresh'))])
+@router.post('/refresh')
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     # This endpoint deliberately authenticates the real refresh cookie, never a delegated workspace.
     verify_csrf(request)
@@ -343,7 +340,6 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 @router.post(
     "/change-password",
     response_model=ChangePasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="change-password"))],
 )
 def change_password(
     payload: ChangePasswordRequest,
@@ -394,7 +390,6 @@ def _forgot_password(
     allowed_roles: frozenset[UserRole],
     reset_link_path: str,
 ) -> ForgotPasswordResponse:
-    limit_identity(key_prefix="forgot", identity=payload.email, max_requests=3, window_seconds=3600)
     user = db.query(User).filter(func.lower(User.email) == payload.email.strip().lower()).first()
 
     if user is not None and user.role in allowed_roles and user.status == UserStatus.ACTIVE:
@@ -427,7 +422,6 @@ def _forgot_password(
 @router.post(
     "/forgot-password",
     response_model=ForgotPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=3, window_seconds=600, key_prefix="forgot-password"))],
 )
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)) -> ForgotPasswordResponse:
     """Admin forgot-password. A teacher or student email is treated as
@@ -438,7 +432,6 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
 @router.post(
     "/teacher/forgot-password",
     response_model=ForgotPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=3, window_seconds=600, key_prefix="teacher-forgot-password"))],
 )
 def teacher_forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)) -> ForgotPasswordResponse:
     """Teacher forgot-password. An admin or student email is treated as
@@ -449,7 +442,6 @@ def teacher_forgot_password(payload: ForgotPasswordRequest, db: Session = Depend
 @router.post(
     "/student/forgot-password",
     response_model=ForgotPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=3, window_seconds=600, key_prefix="student-forgot-password"))],
 )
 def student_forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)) -> ForgotPasswordResponse:
     """Student forgot-password. An admin or teacher email is treated as
@@ -519,7 +511,6 @@ def _reset_password(payload: ResetPasswordRequest, request: Request, db: Session
 @router.post(
     "/reset-password",
     response_model=ResetPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=600, key_prefix="reset-password"))],
 )
 def reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)) -> ResetPasswordResponse:
     return _reset_password(payload, request, db, allowed_roles=ADMIN_ROLES)
@@ -528,7 +519,6 @@ def reset_password(payload: ResetPasswordRequest, request: Request, db: Session 
 @router.post(
     "/teacher/reset-password",
     response_model=ResetPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=600, key_prefix="teacher-reset-password"))],
 )
 def teacher_reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)) -> ResetPasswordResponse:
     return _reset_password(payload, request, db, allowed_roles=TEACHER_ROLES)
@@ -537,7 +527,6 @@ def teacher_reset_password(payload: ResetPasswordRequest, request: Request, db: 
 @router.post(
     "/student/reset-password",
     response_model=ResetPasswordResponse,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=600, key_prefix="student-reset-password"))],
 )
 def student_reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)) -> ResetPasswordResponse:
     return _reset_password(payload, request, db, allowed_roles=STUDENT_ROLES)
@@ -559,8 +548,7 @@ class SetPasswordRequest(SetupTokenRequest):
 INVALID_SETUP_LINK = "This link is invalid, already used or expired. Ask your administrator for a new one."
 
 
-@router.post("/set-password/check",
-             dependencies=[Depends(rate_limit(max_requests=20, window_seconds=600, key_prefix="setup-check"))])
+@router.post("/set-password/check")
 def check_setup_link(payload: SetupTokenRequest, db: Session = Depends(get_db)):
     from app.services.staff import find_setup_token, login_path
     found = find_setup_token(db, payload.token)
@@ -572,8 +560,7 @@ def check_setup_link(payload: SetupTokenRequest, db: Session = Depends(get_db)):
                 institution_name=institution.name if institution else None, login_path=login_path(user.role))
 
 
-@router.post("/set-password",
-             dependencies=[Depends(rate_limit(max_requests=10, window_seconds=600, key_prefix="setup-password"))])
+@router.post("/set-password")
 def set_password(payload: SetPasswordRequest, request: Request, db: Session = Depends(get_db)):
     from app.services.staff import find_setup_token, login_path
     if payload.new_password != payload.confirm_password:

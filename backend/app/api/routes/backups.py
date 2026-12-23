@@ -11,7 +11,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.deps import AuthContext, require_platform_admin
-from app.core.rate_limit import rate_limit
 from app.core.security import decode_token, verify_password
 from app.services import platform_secret
 from app.db.session import get_db
@@ -78,7 +77,7 @@ def download(raw, filename):
     return Response(raw, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
-@router.post("/institution", dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="backup-export"))])
+@router.post("/institution")
 def institution_backup(body: ExportInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     platform_secret.check(db, ctx, body.answer, 'export institution')
     raw = backups.export_institution(db, body.institution_id, body.groups)
@@ -87,7 +86,7 @@ def institution_backup(body: ExportInput, db: Session = Depends(get_db), ctx: Au
     return download(raw, f"skynet-institution-{body.institution_id}.zip")
 
 
-@router.post("/platform", dependencies=[Depends(rate_limit(max_requests=2, window_seconds=300, key_prefix="backup-full"))])
+@router.post("/platform")
 def platform_backup(body: AnswerInput | None = None, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     platform_secret.check(db, ctx, body.answer if body else '', 'full backup')
     path = backups.full_backup()
@@ -147,7 +146,7 @@ def preview_manifest(raw, manifest, payload, db, ctx):
                 confirmation=plan["confirmation"], plan_token=signed_token(plan, ctx.user_id, "restore-plan"))
 
 
-@router.post("/restore/preview", dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60, key_prefix="restore-preview"))])
+@router.post("/restore/preview")
 async def restore_preview(request: Request, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     raw = await read_upload(request)
     try:
@@ -156,7 +155,7 @@ async def restore_preview(request: Request, db: Session = Depends(get_db), ctx: 
         raw.unlink(missing_ok=True)
 
 
-@router.post("/restore/authorize", dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="restore-authorize"))])
+@router.post("/restore/authorize")
 def authorize_restore(body: AuthorizeInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     plan = validate_token(body.plan_token, ctx.user_id, "restore-plan")
     actor = db.get(User, ctx.user_id)
@@ -189,7 +188,7 @@ def execute_restore(raw, token, db, ctx):
     return {"message": "Institution records restored and sessions revoked." if manifest["kind"] == "institution" else "Snapshot restored to the recovery database. Verify it before switching the platform connection."}
 
 
-@router.post("/restore/execute", dependencies=[Depends(rate_limit(max_requests=2, window_seconds=300, key_prefix="restore-execute"))])
+@router.post("/restore/execute")
 async def restore_execute(request: Request, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     token = request.headers.get("X-Restore-Token", "")
     validate_token(token, ctx.user_id, "restore-execute")

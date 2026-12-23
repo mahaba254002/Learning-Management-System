@@ -78,22 +78,21 @@ def test_username_rejected(env, path):
     assert result.status_code == 422 and "set-cookie" not in result.headers
 
 
-def test_limits_shared_across_doors_and_fail_closed(env, monkeypatch):
+def test_lockout_shared_across_doors_and_fail_closed(env, monkeypatch):
     keys = []
-    def increment(key):
+    def read(key):
         keys.append(key)
-        return 1
-    monkeypatch.setattr(limiter.redis_client, "incr", increment)
+        return None
+    monkeypatch.setattr(limiter.redis_client, "get", read)
     for path in ["/api/auth/login", "/api/auth/teacher/login", "/api/auth/student/login"]:
         env["client"].post(path, json={"email": "missing@example.test", "password": "invalid"})
-    # One shared IP bucket and one shared bucket for the account, across all doors.
-    assert len({k for k in keys if ':account:' not in k}) == 1
-    assert len({k for k in keys if ':account:' in k}) == 1
-    monkeypatch.setattr(limiter.redis_client, "incr", lambda key: 100000)
+    # One shared failed-login bucket for the account, across all doors.
+    assert len(set(keys)) == 1 and ":account:" in keys[0]
+    monkeypatch.setattr(limiter.redis_client, "get", lambda key: 100000)
     assert env["client"].post("/api/auth/login", json={"email": "x@example.test", "password": "x"}).status_code == 429
     def unavailable(key):
         raise limiter.redis_lib.ConnectionError("test unavailable")
-    monkeypatch.setattr(limiter.redis_client, "incr", unavailable)
+    monkeypatch.setattr(limiter.redis_client, "get", unavailable)
     result = env["client"].post("/api/auth/login", json={"email": "x@example.test", "password": "x"})
     assert result.status_code == 503 and result.headers["retry-after"] == "60"
 

@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.core.deps import AuthContext, require_platform_admin
-from app.core.rate_limit import rate_limit
 from app.core.verification import VerificationError, confirm_verification_code, generate_verification_code
 from app.db.session import get_db
 from app.models.institution import Institution, InstitutionStatus
@@ -29,7 +28,6 @@ from app.schemas.institution import (
     VerificationRequiredResponse,
 )
 
-from app.core.rate_limit import rate_limit
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.institution import InstitutionAdminCreateRequest, InstitutionAdminCreatedResponse
 from app.services.password_service import generate_temporary_password
@@ -45,7 +43,6 @@ router = APIRouter(prefix="/api/platform", tags=["platform-admin"])
 @router.post(
     "/institutions/request-create",
     response_model=VerificationRequiredResponse,
-    dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="inst-request-create"))],
 )
 def request_create_institution(
     payload: InstitutionCreateRequest,
@@ -84,7 +81,6 @@ def request_create_institution(
     "/institutions/confirm-create",
     response_model=InstitutionResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=300, key_prefix="inst-confirm-create"))],
 )
 def confirm_create_institution(
     body: ConfirmCodeRequest,
@@ -157,7 +153,6 @@ def confirm_create_institution(
 @router.post(
     "/institutions/{institution_id}/request-archive",
     response_model=VerificationRequiredResponse,
-    dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="inst-request-archive"))],
 )
 def request_archive_institution(
     institution_id: UUID,
@@ -192,7 +187,6 @@ def request_archive_institution(
 @router.post(
     "/institutions/confirm-archive",
     response_model=InstitutionResponse,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=300, key_prefix="inst-confirm-archive"))],
 )
 def confirm_archive_institution(
     body: ConfirmCodeRequest,
@@ -258,7 +252,6 @@ def list_institutions(
     "/institutions/{institution_id}/admins",
     response_model=InstitutionAdminCreatedResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=300, key_prefix="create-inst-admin"))],
 )
 def create_institution_admin(
     institution_id: UUID,

@@ -3,14 +3,13 @@ from html import escape
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.config import settings
-from app.core.rate_limit import rate_limit
 from app.schemas.contact import ProductEnquiryRequest
 from app.services.email_service import EmailSendError, send_email
 
 router = APIRouter(prefix="/api/contact", tags=["contact"])
 
 
-@router.post("/enquiries", dependencies=[Depends(rate_limit(max_requests=3, window_seconds=600, key_prefix="product-enquiry"))])
+@router.post("/enquiries")
 def send_product_enquiry(payload: ProductEnquiryRequest) -> dict[str, str]:
     if not settings.PRODUCT_ENQUIRY_EMAIL:
         raise HTTPException(status_code=503, detail="Product enquiries are temporarily unavailable.")

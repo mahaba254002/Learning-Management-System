@@ -19,7 +19,6 @@ from sqlalchemy.orm import Session
 from app.core.client_ip import client_ip
 from app.core.config import settings
 from app.core.deps import AuthContext, forbid_delegated_credentials, require_platform_admin, require_role
-from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.models.institution import Institution
 from app.models.subscription import MpesaStkRequest, MpesaTransaction, PaymentMessage, Subscription
@@ -154,7 +153,7 @@ async def callback_body(request):
     return body if isinstance(body, dict) else {}
 
 
-@router.post("/institution/billing/mpesa/prompt", status_code=201, dependencies=[Depends(forbid_delegated_credentials), Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix="mpesa-prompt"))])
+@router.post("/institution/billing/mpesa/prompt", status_code=201, dependencies=[Depends(forbid_delegated_credentials)])
 def start_prompt(body: PromptInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(institution_admin)):
     if not mpesa.configured():
         raise HTTPException(503, "M-Pesa payments are not set up yet. Contact the platform administrator.")
@@ -182,7 +181,7 @@ def start_prompt(body: PromptInput, db: Session = Depends(get_db), ctx: AuthCont
     return prompt_view(prompt)
 
 
-@router.get("/institution/billing/mpesa/prompt/{prompt_id}", dependencies=[Depends(rate_limit(max_requests=60, window_seconds=60, key_prefix="mpesa-poll"))])
+@router.get("/institution/billing/mpesa/prompt/{prompt_id}")
 def prompt_status(prompt_id: uuid.UUID, db: Session = Depends(get_db), ctx: AuthContext = Depends(institution_admin)):
     prompt = db.query(MpesaStkRequest).filter(MpesaStkRequest.id == prompt_id, MpesaStkRequest.institution_id == ctx.institution_id).with_for_update().first()
     if not prompt:

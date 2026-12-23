@@ -25,7 +25,6 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import AuthContext, forbid_delegated_credentials, require_role
 from app.core.invitation_token import generate_invite_token
-from app.core.rate_limit import rate_limit
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models.institution import Institution
@@ -92,7 +91,6 @@ def get_teacher(
     "/api/institution/invitations/teachers",
     response_model=InvitationSummary,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit(max_requests=20, window_seconds=3600, key_prefix="send-invite"))],
 )
 def send_teacher_invitation(
     payload: SendTeacherInvitationRequest,
@@ -331,7 +329,6 @@ def view_invitation(
 @router.post(
     "/api/invitations/{token}/submit",
     response_model=InvitationPublicView,
-    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=3600, key_prefix="submit-invite"))],
 )
 def submit_invitation(
     token: str,

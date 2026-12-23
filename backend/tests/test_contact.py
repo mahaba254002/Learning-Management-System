@@ -50,7 +50,3 @@ def test_missing_configuration_or_delivery_failure_never_reports_success(env, mo
     monkeypatch.setattr(contact, "send_email", fail)
     assert env["client"].post("/api/contact/enquiries", json=enquiry()).status_code == 503
 
-
-def test_public_enquiry_is_rate_limited(env, monkeypatch):
-    monkeypatch.setattr(limiter.redis_client, "incr", lambda key: 100000)
-    assert env["client"].post("/api/contact/enquiries", json=enquiry()).status_code == 429

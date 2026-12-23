@@ -18,7 +18,6 @@ from sqlalchemy.exc import IntegrityError
 from app.api.routes.teaching import admin, get_class, commit
 from app.core.config import settings
 from app.core.deps import AuthContext, forbid_delegated_credentials
-from app.core.rate_limit import rate_limit
 from app.core.security import decode_token, hash_password
 from app.db.session import get_db
 from app.models.academic import Enrollment, Student
@@ -76,7 +75,7 @@ def validate_rows(db, ctx, rows):
     return clean, errors
 
 
-@router.post('/parse', dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60, key_prefix='import-parse'))])
+@router.post('/parse')
 async def parse_file(request: Request, filename: str = Query(max_length=200), db: Session = Depends(get_db), ctx: AuthContext = Depends(admin)):
     data = bytearray()
     async for chunk in request.stream():
@@ -137,7 +136,7 @@ def preview(body: ImportInput, db: Session = Depends(get_db), ctx: AuthContext =
     return dict(class_name=cls.name, academic_year=cls.academic_year, students=clean, errors=errors, preview_token=token)
 
 
-@router.post('/commit', dependencies=[Depends(rate_limit(max_requests=5, window_seconds=60, key_prefix='import-commit')), Depends(forbid_delegated_credentials)])
+@router.post('/commit', dependencies=[Depends(forbid_delegated_credentials)])
 def execute(body: ImportInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(admin)):
     from app.services.progression import lock_entry
     lock_entry(db, ctx.institution_id)

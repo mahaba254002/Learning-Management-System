@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from app.api.routes.learning import as_utc, own_student, student_subject, student_subjects, student_work
 from app.api.routes.teaching import commit, get_coursework, get_subject, missing, staff, subject_students, taught_subject_ids
 from app.core.deps import AuthContext, require_platform_admin, require_role, require_tenant_user
-from app.core.rate_limit import rate_limit
 from app.core.tenancy import scoped
 from app.db.session import get_db
 from app.models.academic import AcademicClass, Coursework, Score, Student, Subject
@@ -30,7 +29,6 @@ from app.services.modules import institution_modules, require_enabled
 
 router = APIRouter(prefix='/api', tags=['E-learning'])
 student_role = require_role(UserRole.STUDENT)
-upload_limit = rate_limit(max_requests=30, window_seconds=600, key_prefix='file-upload')
 
 
 # --- Files ---------------------------------------------------------------------------------
@@ -77,7 +75,7 @@ def save_file(db, ctx, data, filename, *, purpose, subject_id, student_id=None, 
     return file_view(row)
 
 
-@router.post('/teaching/subjects/{subject_id}/files', status_code=201, dependencies=[Depends(upload_limit)])
+@router.post('/teaching/subjects/{subject_id}/files', status_code=201)
 async def upload_teaching_file(subject_id: uuid.UUID, request: Request, filename: str = Query(min_length=1, max_length=200),
                                purpose: Literal['MATERIAL', 'PAPER'] = 'MATERIAL', db: Session = Depends(get_db), ctx: AuthContext = Depends(staff)):
     subject = get_subject(db, subject_id, ctx)
@@ -86,7 +84,7 @@ async def upload_teaching_file(subject_id: uuid.UUID, request: Request, filename
     return save_file(db, ctx, data, filename, purpose=purpose, subject_id=subject.id)
 
 
-@router.post('/student/assignments/{work_id}/files', status_code=201, dependencies=[Depends(upload_limit)])
+@router.post('/student/assignments/{work_id}/files', status_code=201)
 async def upload_submission_file(work_id: uuid.UUID, request: Request, filename: str = Query(min_length=1, max_length=200),
                                  db: Session = Depends(get_db), ctx: AuthContext = Depends(student_role)):
     student = own_student(db, ctx)

@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 from app.api.routes.teaching import commit, missing
 from app.core.config import settings
 from app.core.deps import AuthContext, require_platform_admin, require_role, require_tenant_user
-from app.core.rate_limit import rate_limit
 from app.db.session import get_db
 from app.models.audit import AuditEvent
 from app.models.grading_request import GradingChangeRequest
@@ -129,7 +128,7 @@ def my_requests(db: Session = Depends(get_db), ctx: AuthContext = Depends(instit
     return [request_view(db, r) for r in rows]
 
 
-@router.post('/institution/requests', status_code=201, dependencies=[Depends(rate_limit(max_requests=20, window_seconds=3600, key_prefix='platform-request'))])
+@router.post('/institution/requests', status_code=201)
 def create_request(body: RequestInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(institution_admin)):
     label = ''
     if body.target_user_id:
@@ -253,7 +252,7 @@ class ResetInput(Input):
     reason: str = Field(default='', max_length=300)
 
 
-@router.post('/platform/users/{user_id}/password-reset', dependencies=[Depends(rate_limit(max_requests=20, window_seconds=3600, key_prefix='platform-reset'))])
+@router.post('/platform/users/{user_id}/password-reset')
 def platform_reset(user_id: uuid.UUID, body: ResetInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     user = db.query(User).filter(User.id == user_id, User.role != UserRole.PLATFORM_ADMIN).first()
     if user is None:
@@ -420,7 +419,7 @@ def my_secret(db: Session = Depends(get_db), ctx: AuthContext = Depends(require_
     return dict(set=row is not None, question=row.question if row else None)
 
 
-@router.put('/platform/secret', dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix='platform-secret'))])
+@router.put('/platform/secret')
 def set_my_secret(body: SecretInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(require_platform_admin)):
     from app.core.security import hash_password, verify_password
     from app.models.platform_secret import PlatformSecret

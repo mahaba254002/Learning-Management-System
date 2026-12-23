@@ -11,7 +11,6 @@ from app.db.session import get_db
 from app.models.pilot import WorkDraft
 from app.models.user import UserRole
 from app.schemas.academic import Input
-from app.core.rate_limit import rate_limit
 from app.api.routes.teaching import get_class, get_coursework, get_subject, commit
 
 router = APIRouter(prefix='/api/drafts', tags=['Work recovery'])
@@ -74,7 +73,7 @@ def get_draft(request: Request, kind: Kind, resource: str, db: Session = Depends
     return dict(data=row.data, version=row.version, updated_at=row.updated_at) if row else dict(data=None, version=0)
 
 
-@router.put('/{kind}/{resource}', dependencies=[Depends(rate_limit(max_requests=600, window_seconds=60, key_prefix='work-draft'))])
+@router.put('/{kind}/{resource}')
 def save_draft(request: Request, kind: Kind, resource: str, body: DraftInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(get_current_context)):
     check_identity(request, ctx)
     authorize(db, ctx, kind, resource)

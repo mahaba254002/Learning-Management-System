@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 from app.api.routes.teaching import commit, missing
 from app.core.config import settings
 from app.core.deps import AuthContext, forbid_delegated_credentials, require_platform_admin, require_role
-from app.core.rate_limit import rate_limit
 from app.core.security import hash_password, verify_password
 from app.core.tenancy import scoped
 from app.db.session import get_db
@@ -86,7 +85,7 @@ class SecretInput(Input):
     answer: str = Field(min_length=3, max_length=200)
 
 
-@router.put('/messaging/secret', dependencies=[Depends(rate_limit(max_requests=5, window_seconds=300, key_prefix='messaging-secret'))])
+@router.put('/messaging/secret')
 def set_secret(body: SecretInput, db: Session = Depends(get_db), ctx: AuthContext = Depends(admin),
                _: AuthContext = Depends(forbid_delegated_credentials)):
     user = db.get(User, ctx.user_id)
@@ -380,7 +379,7 @@ def queue(db, ctx, message, deliveries):
         db.add(MessageDelivery(institution_id=ctx.institution_id, message_id=message.id, **d))
 
 
-@router.post('/messaging/messages/{message_id}/send', dependencies=[Depends(rate_limit(max_requests=10, window_seconds=300, key_prefix='messaging-send'))])
+@router.post('/messaging/messages/{message_id}/send')
 def send(message_id: uuid.UUID, body: SendInput, tasks: BackgroundTasks, db: Session = Depends(get_db), ctx: AuthContext = Depends(admin),
          _: AuthContext = Depends(forbid_delegated_credentials)):
     db.query(Institution).filter_by(id=ctx.institution_id).with_for_update().one()  # One send at a time per institution.

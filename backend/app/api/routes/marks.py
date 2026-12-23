@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from app.api.routes.teaching import (assessment_values, commit, get_class, get_coursework, get_subject, missing, staff,
                                      subject_students, enrolled_students, write_scores)
 from app.core.deps import AuthContext, require_platform_admin, require_role
-from app.core.rate_limit import rate_limit
 from app.core.tenancy import scoped
 from app.db.session import get_db
 from app.models.academic import AcademicClass, Coursework, Score, Subject
@@ -164,7 +163,7 @@ def unlock_grading(institution_id: uuid.UUID, db: Session = Depends(get_db), ctx
 
 # --- Reading upload files -------------------------------------------------------------
 
-@router.post('/marks/parse', dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60, key_prefix='marks-parse'))])
+@router.post('/marks/parse')
 async def parse(request: Request, filename: str = Query(max_length=200), ctx: AuthContext = Depends(staff)):
     data = bytearray()
     async for chunk in request.stream():
