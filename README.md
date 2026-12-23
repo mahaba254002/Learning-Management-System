@@ -1,4 +1,4 @@
-# Skynet (formerly Rollcall)
+# Skynet
 
 **Attendance, coursework and academic records in one institution-managed workspace.**
 
@@ -6,9 +6,9 @@ Skynet is a multi-tenant learning management application built with React, FastA
 
 Institutions can also use Management Only or Management + Student Records packages. Employee records, departments, staff course allocations and staff attendance operate independently of online learning. See [Institution modules and management workflows](docs/INSTITUTION_MODULES.md).
 
-[Open Rollcall](https://rollback.mahaba955.workers.dev) · [User guide](docs/USER_GUIDE.md) · [Engineering portfolio](docs/PORTFOLIO.md)
+[Open Skynet](https://skynet.mahaba955.workers.dev/) · [User guide](docs/USER_GUIDE.md) · [Engineering portfolio](docs/PORTFOLIO.md)
 
-![Rollcall home page](docs/images/rollcall-home.png)
+![Skynet sign-in page](docs/images/skynet-home.png)
 
 ## What you can do
 
