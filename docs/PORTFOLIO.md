@@ -1,8 +1,8 @@
-# Rollcall — engineering portfolio
+# Skynet — engineering portfolio
 
 ## Problem and approach
 
-Learning records are often split between attendance registers, shared documents and separate assignment channels. Rollcall explores a single workflow where students can follow learning activity and staff can manage it within institution boundaries.
+Learning records are often split between attendance registers, shared documents and separate assignment channels. Skynet explores a single workflow where students can follow learning activity and staff can manage it within institution boundaries.
 
 The project implements four distinct roles across a shared application and database. The educational aim is clearer access to materials, deadlines and feedback. This is an intended benefit, not a measured impact claim: no adoption, learning-outcome or time-saving study is included in this repository.
 

@@ -50,7 +50,7 @@ export default function AuthSplitLayout({ heading, subheading, children }) {
           variants={panelVariants}
         >
           <span className="auth-split__logo" aria-hidden="true" />
-          <span>Rollcall</span>
+          <span>Skynet</span>
         </motion.div>
 
         <motion.div

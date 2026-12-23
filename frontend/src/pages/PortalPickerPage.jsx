@@ -14,14 +14,14 @@ export default function PortalPickerPage() {
   return (
     <div>
       <header className="landing-header">
-        <Link to="/" className="landing-header__brand" aria-label="Rollcall home">
+        <Link to="/" className="landing-header__brand" aria-label="Skynet home">
           <span className="landing-header__logo" aria-hidden="true" />
-          Rollcall
+          Skynet
         </Link>
         <Link to="/" className="landing-header__link">Back to home</Link>
       </header>
       <main className="hero portal-picker">
-        <h1 className="hero__headline">Sign in to Rollcall</h1>
+        <h1 className="hero__headline">Sign in to Skynet</h1>
         <p className="hero__subhead">Choose the portal for your role at your institution.</p>
         <nav className="portal-picker__cards" aria-label="Sign-in portals">
           {PORTALS.map(({ role, title, description }) => (

@@ -27,7 +27,7 @@ flowchart LR
 | Database | README and connection settings: PostgreSQL on Neon | Project, branch, database, role, actual Alembic revision, recovery retention and available capacity |
 | Billing notices | deploy/render-billing.yaml, hourly cron | Whether deployed; which DB and sender it uses; dry-run outcome |
 
-The README lists `https://rollback.mahaba955.workers.dev` as the site. Treat it as repository configuration until confirmed in the hosting account. This work did not change DNS or deploy the site.
+The public site is `https://skynet.mahaba955.workers.dev/` (Cloudflare Worker `skynet`).
 
 ## 1. Establish a release baseline
 
